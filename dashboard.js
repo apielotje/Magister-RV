@@ -54,7 +54,10 @@ var ArvDash = {
     const extra = d.createElement("style");
     extra.textContent = `
       @page { size: A4 landscape; margin: 12mm; }
-      @media print { .scherm .kaart { break-inside: auto; } }
+      html, body { height: auto !important; }
+      .scherm, .scherm * { max-height: none !important; }
+      .scherm .grafiek svg { max-width: 100%; height: auto; }
+      @media print { .scherm .kaart { break-inside: auto; } .scherm { margin: 0 !important; } }
       body { margin: 0; }
       .scherm { position: static !important; inset: auto; overflow: visible; background: #fff; box-shadow: none; }
       .print-kop { padding: 0 0 10px; border-bottom: 1px solid #cbd5e1; margin-bottom: 12px; }
@@ -98,19 +101,26 @@ var ArvDash = {
     const pasLabel = d.createElement("label"), pas = d.createElement("input");
     pas.type = "checkbox"; pas.checked = true;
     pasLabel.append(pas, " op 1 A4 passen");
+    /* A4 liggend min 12 mm marge = 273 × 186 mm ≈ 1032 × 703 px; we mikken op 92% daarvan als veiligheidsmarge
+     * (afronding, kop/voet van Chrome, lettertypen die in print net anders vallen). */
+    const PB = 1032 * 0.92, PH = 703 * 0.92;
     const passend = () => {
       scherm.style.zoom = ""; scherm.style.width = "";
       if (!pas.checked) return;
-      scherm.style.width = "1032px";
-      const z = Math.min(1, 703 / scherm.scrollHeight);
-      scherm.style.width = `${1032 / z}px`;
-      const z2 = Math.min(1, 703 / scherm.scrollHeight, z);
-      scherm.style.width = `${1032 / z2}px`;
-      scherm.style.zoom = String(Math.floor(z2 * 100) / 100);
+      let z = 1;
+      for (let i = 0; i < 4; i++) {           // breedte en hoogte beïnvloeden elkaar: een paar keer bijstellen
+        scherm.style.width = `${PB / z}px`;
+        const h = scherm.getBoundingClientRect().height;
+        const nieuw = Math.min(1, PH / h, z);
+        if (Math.abs(nieuw - z) < 0.005) break;
+        z = nieuw;
+      }
+      scherm.style.width = `${PB / z}px`;
+      scherm.style.zoom = String(Math.floor(z * 100) / 100);
     };
     w.addEventListener("beforeprint", passend);
     w.addEventListener("afterprint", () => { scherm.style.zoom = ""; scherm.style.width = ""; });
-    knop.onclick = () => { passend(); w.focus(); w.print(); };
+    knop.onclick = () => { passend(); w.requestAnimationFrame(() => w.requestAnimationFrame(() => { w.focus(); w.print(); })); };
     balk.append(pasLabel, knop);
     d.body.append(balk, scherm);
   },
