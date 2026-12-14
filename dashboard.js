@@ -39,7 +39,7 @@ var ArvDash = {
     const klassen = this.ui.klassen ? [...this.ui.klassen].sort((a, b) => a.localeCompare(b, "nl", { numeric: true })).join(", ") : "alle klassen";
     const filters = [
       `Klassen: ${klassen}`,
-      this.isBellen() ? null : `Periode: ${this.$("#bereik-tekst")?.textContent || ""}`,
+      this.isBellen() ? null : `Periode: ${this.$('#periode-knoppen .pil[aria-pressed="true"]')?.textContent || this.$("#bereik-tekst")?.textContent || ""}`,
       this.ui.zoek?.trim() ? `Zoekterm: "${this.ui.zoek.trim()}"` : null,
       this.ui.alleenBoven ? "Alleen studenten boven de norm" : null,
     ].filter(Boolean);
