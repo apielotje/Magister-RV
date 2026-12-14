@@ -164,6 +164,7 @@ var ArvDash = {
             this.h("div", {}, [this.h("h1", { id: "titel", text: "Dashboard" }), this.h("div", { class: "sub", id: "sub" })]),
             this.h("div", { class: "knoppen" }, [
               this.h("button", { class: "knop", id: "ververs", onclick: () => this.vernieuw(), text: "↻ Vernieuwen" }),
+              this.h("button", { class: "knop", onclick: () => this.exporteerExcel(), text: "⤓ Excel", title: "Studenten van de gekozen klassen naar Excel: naam, klas en aanwezigheid per periode en totaal" }),
               this.h("button", { class: "knop", onclick: () => this.exporteerPdf(), text: "⎙ PDF", title: "Printbare export van deze pagina met de huidige filters (kies 'Opslaan als PDF')" }),
               this.h("button", { class: "knop", onclick: () => this.instellingenOpenen(), text: "⚙ Instellingen" }),
             ]),
@@ -1222,7 +1223,6 @@ var ArvDash = {
     return this.h("section", { class: "kaart", id: "studenten-kaart" }, [
       this.h("div", { class: "kaart-kop" }, [this.h("h2", { text: "Studenten" }), this.h("div", { class: "rij-knoppen" }, [
         this.h("span", { class: "zacht", id: "telling" }),
-        this.h("button", { class: "knop", text: "⤓ Excel", title: "Studenten van de gekozen klassen exporteren: naam, klas en aanwezigheid per periode en totaal", onclick: () => this.exporteerExcel() }),
         this.h("button", { class: "knop", text: "Basisgegevens ophalen", title: "Leeftijd, telefoon en ouders/verzorgers ophalen voor de gekozen klassen (wie ze nog niet heeft)", onclick: () => this.basisVoorSelectie() }),
       ])]),
       this.h("div", { class: "filters rij" }, [
