@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Aanwezigheid RV voor Magister",
+  "version": "0.1.0",
+  "description": "Aanwezigheid per leerjaar in één grafiek met de normen (ON 5%, GE 15%, totaal 20%), en per student een mail-knop met templates die een concept in Outlook opent. Draait volledig lokaal.",
+  "permissions": ["storage"],
+  "host_permissions": ["*://*.magister.net/*"],
+  "action": { "default_title": "Aanwezigheid RV" },
+  "background": { "service_worker": "background.js" },
+  "commands": {
+    "wissel-dashboard": {
+      "suggested_key": { "default": "Alt+Shift+A" },
+      "description": "Aanwezigheid RV openen of sluiten"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.magister.net/*"],
+      "js": ["brug.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["*://*.magister.net/*"],
+      "js": ["reken.js", "magister.js", "grafiek.js", "dashboard.js", "start.js"],
+      "css": ["knop.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["dashboard.css"], "matches": ["*://*.magister.net/*"] }
+  ]
+}
