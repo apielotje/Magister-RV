@@ -27,6 +27,59 @@ var ArvDash = {
   },
   $(sel) { return this.root.querySelector(sel); },
 
+  /* ---------- printbare export (PDF via het printvenster van de browser) ----------
+   * Kopie van de huidige pagina met de ingestelde filters, zonder knoppen en invoervelden, in een eigen venster. */
+  exporteerPdf() {
+    const inhoud = this.$("#inhoud");
+    if (!inhoud) return;
+    const kopie = inhoud.cloneNode(true);
+    kopie.removeAttribute("id");
+    kopie.querySelectorAll("button.mail, .mail-kol, input, .rij-knoppen > button, .kaart-kop > .schakel, [hidden]").forEach((n) => n.remove());
+    kopie.querySelectorAll("button").forEach((b) => b.replaceWith(document.createTextNode(b.textContent)));
+    const klassen = this.ui.klassen ? [...this.ui.klassen].sort((a, b) => a.localeCompare(b, "nl", { numeric: true })).join(", ") : "alle klassen";
+    const filters = [
+      `Klassen: ${klassen}`,
+      this.isBellen() ? null : `Periode: ${this.$("#bereik-tekst")?.textContent || ""}`,
+      this.ui.zoek?.trim() ? `Zoekterm: "${this.ui.zoek.trim()}"` : null,
+      this.ui.alleenBoven ? "Alleen studenten boven de norm" : null,
+    ].filter(Boolean);
+    const titel = `${this.$("#titel")?.textContent || "Aanwezigheid RV"} – ${new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}`;
+    const w = window.open("", "_blank", "width=1100,height=800");
+    if (!w) return alert("Het printvenster werd geblokkeerd. Sta pop-ups toe voor Magister en probeer opnieuw.");
+    const d = w.document;
+    d.open(); d.write("<!DOCTYPE html><html lang=\"nl\"><head><meta charset=\"utf-8\"></head><body></body></html>"); d.close();
+    d.title = titel;
+    const css = d.createElement("link");
+    css.rel = "stylesheet"; css.href = chrome.runtime.getURL("dashboard.css");
+    const extra = d.createElement("style");
+    extra.textContent = `
+      @page { size: A4 landscape; margin: 12mm; }
+      body { margin: 0; }
+      .scherm { position: static !important; inset: auto; overflow: visible; background: #fff; box-shadow: none; }
+      .print-kop { padding: 0 0 10px; border-bottom: 1px solid #cbd5e1; margin-bottom: 12px; }
+      .print-kop h1 { margin: 0 0 4px; font-size: 20px; }
+      .print-kop ul { margin: 0; padding-left: 18px; color: #475569; font-size: 12px; }
+      main { padding: 0 !important; }
+      .kaart { break-inside: avoid; box-shadow: none !important; border: 1px solid #e2e8f0; }
+      .tabel-doos { overflow: visible !important; max-height: none !important; }
+      table { page-break-inside: auto; } tr { break-inside: avoid; } thead { display: table-header-group; }
+      th { position: static !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }`;
+    d.head.append(css, extra);
+    const kop = d.createElement("div");
+    kop.className = "print-kop";
+    kop.innerHTML = "<h1></h1><ul></ul>";
+    kop.querySelector("h1").textContent = titel;
+    for (const f of filters) { const li = d.createElement("li"); li.textContent = f; kop.querySelector("ul").append(li); }
+    const scherm = d.createElement("div");
+    scherm.className = "scherm";
+    scherm.append(kop, d.importNode(kopie, true));
+    d.body.append(scherm);
+    const print = () => { w.focus(); w.print(); };
+    css.onload = () => setTimeout(print, 150);
+    css.onerror = print;
+  },
+
   /* ---------- openen en sluiten ---------- */
   async open() {
     if (!this.host) {
@@ -40,6 +93,7 @@ var ArvDash = {
             this.h("div", {}, [this.h("h1", { id: "titel", text: "Dashboard" }), this.h("div", { class: "sub", id: "sub" })]),
             this.h("div", { class: "knoppen" }, [
               this.h("button", { class: "knop", id: "ververs", onclick: () => this.vernieuw(), text: "↻ Vernieuwen" }),
+              this.h("button", { class: "knop", onclick: () => this.exporteerPdf(), text: "⎙ PDF", title: "Printbare export van deze pagina met de huidige filters (kies 'Opslaan als PDF')" }),
               this.h("button", { class: "knop", onclick: () => this.instellingenOpenen(), text: "⚙ Instellingen" }),
             ]),
           ]),
