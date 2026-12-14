@@ -64,6 +64,9 @@ var ArvDash = {
       .tabel-doos { overflow: visible !important; max-height: none !important; }
       table { page-break-inside: auto; } tr { break-inside: avoid; } thead { display: table-header-group; }
       th { position: static !important; }
+      .print-keuze { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 16px; background: #0f172a; color: #fff; font: 14px system-ui, sans-serif; }
+      .print-keuze button { margin-left: auto; padding: 6px 14px; border: 0; border-radius: 6px; background: #fff; color: #0f172a; font-weight: 700; cursor: pointer; }
+      @media print { .print-keuze { display: none; } }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }`;
     d.head.append(css, extra);
     const kop = d.createElement("div");
@@ -74,10 +77,24 @@ var ArvDash = {
     const scherm = d.createElement("div");
     scherm.className = "scherm";
     scherm.append(kop, d.importNode(kopie, true));
-    d.body.append(scherm);
-    const print = () => { w.focus(); w.print(); };
-    css.onload = () => setTimeout(print, 150);
-    css.onerror = print;
+    /* Keuzebalk (niet zichtbaar in de print): per onderdeel aan/uit, daarna zelf afdrukken. */
+    const balk = d.createElement("div");
+    balk.className = "print-keuze";
+    const tekst = d.createElement("b"); tekst.textContent = "Wat wil je in de PDF?";
+    balk.append(tekst);
+    scherm.querySelectorAll("section.kaart").forEach((k, i) => {
+      const label = d.createElement("label"), vink = d.createElement("input");
+      vink.type = "checkbox"; vink.checked = k.id !== "studenten-kaart";
+      const zet = () => { k.style.display = vink.checked ? "" : "none"; };
+      vink.onchange = zet; zet();
+      label.append(vink, " ", k.querySelector("h2")?.textContent || `Onderdeel ${i + 1}`);
+      balk.append(label);
+    });
+    const knop = d.createElement("button");
+    knop.textContent = "⎙ Afdrukken / opslaan als PDF";
+    knop.onclick = () => { w.focus(); w.print(); };
+    balk.append(knop);
+    d.body.append(balk, scherm);
   },
 
   /* ---------- openen en sluiten ---------- */
