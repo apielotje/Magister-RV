@@ -54,6 +54,7 @@ var ArvDash = {
     const extra = d.createElement("style");
     extra.textContent = `
       @page { size: A4 landscape; margin: 12mm; }
+      @media print { .scherm .kaart { break-inside: auto; } }
       body { margin: 0; }
       .scherm { position: static !important; inset: auto; overflow: visible; background: #fff; box-shadow: none; }
       .print-kop { padding: 0 0 10px; border-bottom: 1px solid #cbd5e1; margin-bottom: 12px; }
@@ -92,8 +93,25 @@ var ArvDash = {
     });
     const knop = d.createElement("button");
     knop.textContent = "⎙ Afdrukken / opslaan als PDF";
-    knop.onclick = () => { w.focus(); w.print(); };
-    balk.append(knop);
+    /* Passend maken: meet de inhoud op paginabreedte en verklein (zoom) tot alles op één A4 liggend past
+     * (bruikbaar ≈ 273 × 186 mm na de marges = 1032 × 703 px). */
+    const pasLabel = d.createElement("label"), pas = d.createElement("input");
+    pas.type = "checkbox"; pas.checked = true;
+    pasLabel.append(pas, " op 1 A4 passen");
+    const passend = () => {
+      scherm.style.zoom = ""; scherm.style.width = "";
+      if (!pas.checked) return;
+      scherm.style.width = "1032px";
+      const z = Math.min(1, 703 / scherm.scrollHeight);
+      scherm.style.width = `${1032 / z}px`;
+      const z2 = Math.min(1, 703 / scherm.scrollHeight, z);
+      scherm.style.width = `${1032 / z2}px`;
+      scherm.style.zoom = String(Math.floor(z2 * 100) / 100);
+    };
+    w.addEventListener("beforeprint", passend);
+    w.addEventListener("afterprint", () => { scherm.style.zoom = ""; scherm.style.width = ""; });
+    knop.onclick = () => { passend(); w.focus(); w.print(); };
+    balk.append(pasLabel, knop);
     d.body.append(balk, scherm);
   },
 
