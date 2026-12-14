@@ -125,6 +125,32 @@ var ArvDash = {
     d.body.append(balk, scherm);
   },
 
+  /* ---------- Excel-export (CSV met ; en decimale komma, opent direct in Nederlandse Excel) ---------- */
+  exporteerExcel() {
+    const st = this.studenten(), w = this.sjWeken();
+    const pers = (this.inst.periodes || []).map((p) => ({ naam: p.naam, r: this.periodeIndex(p) })).filter((p) => p.r);
+    const tot = [0, this.huidigeWeekIndex()];
+    const aanw = (s, [a, b]) => ArvReken.pct(ArvReken.som(w.slice(a, b + 1).map((k) => s.weken?.[k]))).aanwezig;
+    /* Tussenvoegsel: uit Magister, of anders afleiden uit de volledige naam (roepnaam … achternaam). */
+    const delen = (s) => {
+      const voor = s.roepnaam || "", ach = s.achternaam || "";
+      let tv = s.tussenvoegsel || "";
+      if (!tv && voor && ach && s.naam.startsWith(voor) && s.naam.endsWith(ach)) tv = s.naam.slice(voor.length, s.naam.length - ach.length).trim();
+      return [voor || s.naam, tv, ach];
+    };
+    const getal = (v) => (v == null ? "" : String(v).replace(".", ","));
+    const cel = (v) => { const t = String(v ?? ""); return /[;"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t; };
+    const kop = ["Voornaam", "Tussenvoegsel", "Achternaam", "Klas", ...pers.map((p) => `Aanwezigheid % ${p.naam}`), "Aanwezigheid % Totaal gem."];
+    const rijen = [...st].sort((a, b) => a.klas.localeCompare(b.klas, "nl", { numeric: true }) || (a.achternaam || a.naam).localeCompare(b.achternaam || b.naam, "nl"))
+      .map((s) => [...delen(s), s.klas, ...pers.map((p) => getal(aanw(s, p.r))), getal(aanw(s, tot))]);
+    const csv = "\ufeff" + [kop, ...rijen].map((r) => r.map(cel).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `Aanwezigheid RV studenten ${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  },
+
   /* ---------- openen en sluiten ---------- */
   async open() {
     if (!this.host) {
@@ -1196,6 +1222,7 @@ var ArvDash = {
     return this.h("section", { class: "kaart", id: "studenten-kaart" }, [
       this.h("div", { class: "kaart-kop" }, [this.h("h2", { text: "Studenten" }), this.h("div", { class: "rij-knoppen" }, [
         this.h("span", { class: "zacht", id: "telling" }),
+        this.h("button", { class: "knop", text: "⤓ Excel", title: "Studenten van de gekozen klassen exporteren: naam, klas en aanwezigheid per periode en totaal", onclick: () => this.exporteerExcel() }),
         this.h("button", { class: "knop", text: "Basisgegevens ophalen", title: "Leeftijd, telefoon en ouders/verzorgers ophalen voor de gekozen klassen (wie ze nog niet heeft)", onclick: () => this.basisVoorSelectie() }),
       ])]),
       this.h("div", { class: "filters rij" }, [

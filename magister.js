@@ -63,6 +63,7 @@ var ArvMagister = {
       roepnaam: x.roepnaam || x.voornaam || x.voorletters || "",
       naam: [x.roepnaam || x.voornaam || x.voorletters, x.tussenvoegsel, x.achternaam].filter(Boolean).join(" ") || x.volledigeNaam || x.naam || "",
       achternaam: x.achternaam || "",
+      tussenvoegsel: x.tussenvoegsel || "",
       stam: String(x.code ?? x.stamnummer ?? ""),
       email: x.emailadres || x.email || "",
       tel: x.telefoonnummer || "",
